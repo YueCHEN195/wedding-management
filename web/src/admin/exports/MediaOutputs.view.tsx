@@ -63,7 +63,7 @@ export function MediaOutputs({ model }: { model: ExportsModel }) {
                 {item.format === 'qr'
                   ? '独立白底总码；请完整保留四周静区，勿裁切或拉伸。'
                   : item.format === 'table'
-                    ? 'A5 比例，夜景合照保留两人取景，近距离扫码。'
+                    ? 'A5 比例，桌牌照片保留两人取景，近距离扫码。'
                     : '600 × 900 mm 比例预览；大幅印制前需确认照片清晰度和印厂规格。'}
               </p>
             </div>

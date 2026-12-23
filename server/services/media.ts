@@ -16,9 +16,9 @@ function publicPath(p: string): string {
 const SHARE_OUTPUT = { width: 1080, height: 1920, dpi: 72 } as const;
 // QR slots are fixed artwork geometry, not a responsive UI size.
 const QR_SIZES = { share: 254, table: 820, sign: 1120 } as const;
-// Confirmed sign uses the y=260..710 band of the 1600px portrait reference.
+// Confirmed sign uses the y=448..898 band of the 1600px portrait reference.
 // Normalize to the display asset's height so asset resolution does not change the crop.
-const SIGN_PHOTO_CROP = { referenceHeight: 1600, top: 260, height: 450 } as const;
+const SIGN_PHOTO_CROP = { referenceHeight: 1600, top: 448, height: 450 } as const;
 
 async function renderArtwork(url: string, format: 'share' | DisplayFormat) {
   const spec = format === 'share' ? SHARE_OUTPUT : MEDIA_OUTPUTS[format];

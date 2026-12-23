@@ -68,3 +68,65 @@ def write_atomic(path, content):
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(content, encoding="utf-8")
     temporary.replace(path)
+
+
+BUSINESS_TABLES = (
+    "checkin_submissions",
+    "gifts",
+    "checkins",
+    "rsvps",
+    "operation_logs",
+    "guests",
+)
+
+
+def reset_business_data(path):
+    """Delete one wedding's operational data while preserving accounts and migrations.
+
+    Returns per-table row counts removed and the number of preserved accounts.
+    The caller must stop the app and create a verified backup first.
+    """
+    path = Path(path).resolve()
+    connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=30)
+    try:
+        connection.execute("PRAGMA foreign_keys = ON")
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        required = ("users", "__drizzle_migrations", *BUSINESS_TABLES)
+        missing = [name for name in required if name not in tables]
+        if missing:
+            raise RuntimeError("Database is not ready for reset; missing tables: " + ", ".join(missing))
+        admin_count = connection.execute(
+            "SELECT count(*) FROM users WHERE role = 'admin'"
+        ).fetchone()[0]
+        if admin_count < 1:
+            raise RuntimeError("No admin account found; refusing to clear data and lock out the console")
+        removed = {
+            table: connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
+            for table in BUSINESS_TABLES
+        }
+        kept_users = connection.execute("SELECT count(*) FROM users").fetchone()[0]
+        with connection:
+            for table in BUSINESS_TABLES:
+                connection.execute(f'DELETE FROM "{table}"')
+            if "sqlite_sequence" in tables:
+                placeholders = ", ".join("?" for _ in BUSINESS_TABLES)
+                connection.execute(
+                    f"DELETE FROM sqlite_sequence WHERE name IN ({placeholders})",
+                    BUSINESS_TABLES,
+                )
+        if connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise RuntimeError("Database integrity check failed after reset")
+        remaining = {
+            table: connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]
+            for table in BUSINESS_TABLES
+        }
+        if any(remaining.values()):
+            raise RuntimeError("Business tables are not empty after reset")
+        return {"removed": removed, "keptUsers": kept_users}
+    finally:
+        connection.close()

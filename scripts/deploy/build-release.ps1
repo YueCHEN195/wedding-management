@@ -1,7 +1,8 @@
 param(
     [switch]$Publish,
     [ValidateSet('https://mirrors.tuna.tsinghua.edu.cn', 'https://mirrors.ustc.edu.cn', 'https://deb.debian.org')]
-    [string]$DebianMirror = 'https://deb.debian.org'
+    [string]$DebianMirror = 'https://deb.debian.org',
+    [switch]$ResetBusinessData
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,7 +33,9 @@ function Publish-Release {
     Invoke-ReleaseCommand 'ssh' @($config.target, "mkdir -p -- '$($config.inbox)'")
     Invoke-ReleaseCommand 'scp' @('-r', $BundlePath, "$($config.target):$($config.inbox)/")
     $remoteScript = "$($config.inbox)/$Version/update-server.py"
-    Invoke-ReleaseCommand 'ssh' @($config.target, "sudo -n python3 '$remoteScript' --project '$($config.project)'")
+    $remoteCommand = "sudo -n python3 '$remoteScript' --project '$($config.project)'"
+    if ($ResetBusinessData) { $remoteCommand += ' --reset-business-data' }
+    Invoke-ReleaseCommand 'ssh' @($config.target, $remoteCommand)
 }
 
 try {
@@ -46,6 +49,9 @@ try {
     }
     if (-not (Test-Path 'tooling/eslint/node_modules/eslint/bin/eslint.js')) {
         Invoke-ReleaseCommand 'pnpm' @('lint:setup')
+    }
+    if ($ResetBusinessData) {
+        Write-Host '[!] ResetBusinessData enabled: after a verified backup, old guests, RSVPs, check-ins, gifts and logs will be cleared. Accounts are kept.' -ForegroundColor Yellow
     }
     Write-Host '[1/5] Running project checks...'
     Invoke-ReleaseCommand 'pnpm' @('check')
@@ -78,6 +84,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'update-server.py') -Destination $bundle
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'deployment_support.py') -Destination $bundle
     $manual = "sudo python3 /home/ubuntu/$version/update-server.py --project /home/ubuntu/wedding-management"
+    if ($ResetBusinessData) { $manual += ' --reset-business-data' }
     [IO.File]::WriteAllText((Join-Path $bundle 'SERVER-COMMAND.txt'), $manual + [Environment]::NewLine, $utf8)
     Write-Host "[5/5] Release ready: $bundle"
     if ($Publish) { Publish-Release $bundle $version }

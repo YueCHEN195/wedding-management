@@ -52,7 +52,7 @@ export function InviteContent({
         <ProgressivePhoto
           className="invite-detail-photo"
           src={wedding.images.detail}
-          alt="两人手持烟花的夜景婚纱合照"
+          alt="两人手捧花束的室内婚纱合照"
           width={1600}
           height={1067}
           loading="lazy"
@@ -68,6 +68,7 @@ export function InviteContent({
         <div className="invite-venue">
           <div>
             <p>{wedding.venue.name}</p>
+            {wedding.venue.hall && <p className="invite-helper">{wedding.venue.hall}</p>}
             <p className="invite-helper">{wedding.venue.address}</p>
           </div>
           <InviteNavigation />

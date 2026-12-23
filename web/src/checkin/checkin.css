@@ -2,8 +2,8 @@
   /* Check-in layout geometry is local, not a new application-wide standard. */
   --checkin-sheet-width: 420px;
   --checkin-visual-height: 184px;
-  --checkin-image-position: 50% 27%;
-  --checkin-image-compact-position: 50% 22%;
+  --checkin-image-position: 50% 38%;
+  --checkin-image-compact-position: 50% 45%;
   --checkin-visual-compact: 128px;
   --checkin-visual-font: 40px;
   --checkin-status-size: 40px;

@@ -37,6 +37,7 @@ test('预览目的地包括本机、示例、IP和非 HTTPS，不能误标成正
   assert.equal(isPreviewDestination('https://wedding.real-domain.cn/checkin'), false);
   assert.match(artworkText('http://localhost:5173/checkin').notice, /请勿分发/);
   assert.equal(artworkText('https://wedding.real-domain.cn/checkin').opening, '12:08');
+  assert.equal(artworkText('https://wedding.real-domain.cn/checkin').notice, '诚邀相聚 · 绵阳');
   assert.equal(escapeXml('<"&\'>'), '&lt;&quot;&amp;&apos;&gt;');
 });
 
@@ -63,7 +64,7 @@ test('长专属链接自动选择安全码版，中心猫头区域不损坏定�
   await assert.rejects(qrPng(link, 32), /尺寸不足/);
 });
 
-test('海报与导视保持确认的窗棂合照及横幅取景，防止误复用页面照片', async () => {
+test('海报与导视保持确认的竖版合照及横幅取景，防止误复用页面照片', async () => {
   // Approved output geometry, independent of the renderer's photo configuration.
   const approvedPhoto = 'public/assets/wedding/couple-portrait.webp';
   for (const format of ['share', 'sign'] as const) {
@@ -77,7 +78,7 @@ test('海报与导视保持确认的窗棂合照及横幅取景，防止误复�
       assert.ok(width && height);
       expected.extract({
         left: 0,
-        top: Math.round((height * 260) / 1600),
+        top: Math.round((height * 448) / 1600),
         width,
         height: Math.round((height * 450) / 1600),
       });

@@ -14,6 +14,7 @@ from deployment_support import (
     backup_database,
     load_manifest,
     migration_fingerprint,
+    reset_business_data,
     write_atomic,
 )
 
@@ -114,7 +115,7 @@ class Deployment:
             raise RuntimeError("Previous image also failed health checks; manual investigation required")
         print("Previous image recovered. Current data was retained; no database restore performed.")
 
-    def update(self, bundle):
+    def update(self, bundle, *, reset_data=False):
         manifest = load_manifest(bundle)
         old_image = self.preflight()
         print("Loading image while current app remains available...", flush=True)
@@ -136,12 +137,16 @@ class Deployment:
             raise RuntimeError("Insufficient disk space for a consistent backup")
         write_atomic(backup_folder / "release.json", json.dumps({
             "previousImage": old_image, "nextImage": manifest["imageId"],
-            "fingerprint": fingerprint,
+            "fingerprint": fingerprint, "resetBusinessData": bool(reset_data),
         }, indent=2))
         print("Stopping app briefly, taking backup, then switching image...", flush=True)
+        reset_result = None
         try:
             self.compose("stop", "app")
             backup_database(self.database, backup)
+            if reset_data:
+                print("Clearing business data after verified backup (accounts are kept)...", flush=True)
+                reset_result = reset_business_data(self.database)
             self.set_image(manifest["image"])
             self.start()
             if not self.healthy():
@@ -149,16 +154,30 @@ class Deployment:
         except Exception:
             self.recover(old_image, fingerprint, backup)
             raise
-        write_atomic(self.project / "deployment-state.json", json.dumps({
+        receipt = {
             **manifest, "previousImage": old_image, "backup": str(backup),
-        }, indent=2))
+            "businessDataReset": bool(reset_data),
+        }
+        if reset_result is not None:
+            receipt["resetSummary"] = reset_result
+        write_atomic(self.project / "deployment-state.json", json.dumps(receipt, indent=2))
         print(f"Updated successfully: {manifest['version']}\nBackup: {backup}")
-        print("Accounts, .env, Caddy, ports and business data were preserved.")
+        if reset_result is not None:
+            print(f"Cleared business data: {reset_result['removed']}; kept accounts: {reset_result['keptUsers']}.")
+            print("Accounts, .env, Caddy, ports and migrations were preserved.")
+        else:
+            print("Accounts, .env, Caddy, ports and business data were preserved.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path("/home/ubuntu/wedding-management"))
+    parser.add_argument(
+        "--reset-business-data",
+        action="store_true",
+        help="DESTRUCTIVE: after a verified backup, clear guests, RSVPs, check-ins, gifts, "
+        "submission keys and operation logs for a new wedding; keep accounts and migrations.",
+    )
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() != 0:
         raise RuntimeError("Run on the Linux server using sudo python3")
@@ -171,7 +190,9 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise RuntimeError("Another deployment is already running") from error
-        Deployment(project).update(Path(__file__).resolve().parent)
+        Deployment(project).update(
+            Path(__file__).resolve().parent, reset_data=args.reset_business_data
+        )
 
 
 if __name__ == "__main__":

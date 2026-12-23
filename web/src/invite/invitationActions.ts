@@ -1,13 +1,12 @@
 import { wedding } from '@shared/wedding';
-const VENUE_SEARCH_CITY = '长沙市';
 
-/** Search the confirmed branch; no personal invitation URL or guest details are sent to maps. */
+/** Search the confirmed venue; no personal invitation URL or guest details are sent to maps. */
 export function getMapLinks() {
-  const { name, address } = wedding.venue;
+  const { name, address, city } = wedding.venue;
   const amap = new URL('https://uri.amap.com/search');
   amap.search = new URLSearchParams({
     keyword: name,
-    city: VENUE_SEARCH_CITY,
+    city,
     view: 'list',
     src: 'wedding',
     callnative: '1',
@@ -15,7 +14,7 @@ export function getMapLinks() {
   const baidu = new URL('https://api.map.baidu.com/place/search');
   baidu.search = new URLSearchParams({
     query: name,
-    region: VENUE_SEARCH_CITY,
+    region: city,
     output: 'html',
     src: 'webapp.wedding',
   }).toString();

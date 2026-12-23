@@ -56,6 +56,8 @@ export function artworkText(url: string) {
       hourCycle: 'h23',
     }).format(date),
     venue: wedding.venue.name,
-    notice: isPreviewDestination(url) ? '预览 · 地址未就绪，请勿分发' : '诚邀相聚 · 长沙',
+    notice: isPreviewDestination(url)
+      ? '预览 · 地址未就绪，请勿分发'
+      : `诚邀相聚 · ${wedding.venue.city.replace(/市$/, '')}`,
   };
 }

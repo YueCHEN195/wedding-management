@@ -10,7 +10,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from deployment_support import backup_database, load_manifest, migration_fingerprint
+from deployment_support import (
+    backup_database,
+    load_manifest,
+    migration_fingerprint,
+    reset_business_data,
+)
 
 spec = importlib.util.spec_from_file_location(
     "updater", Path(__file__).with_name("update-server.py")
@@ -175,6 +180,115 @@ class DeploymentTests(unittest.TestCase):
             deployment.update(self.bundle)
         deployment.compose.assert_not_called()
         deployment.start.assert_not_called()
+
+    def seed_wedding_schema(self, *, admin=True):
+        with database(self.db) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL,
+                    role TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS __drizzle_migrations (
+                    id INTEGER PRIMARY KEY,
+                    hash TEXT
+                );
+                CREATE TABLE IF NOT EXISTS guests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT
+                );
+                CREATE TABLE IF NOT EXISTS rsvps (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    guest_name TEXT
+                );
+                CREATE TABLE IF NOT EXISTS checkins (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    guest_name TEXT
+                );
+                CREATE TABLE IF NOT EXISTS checkin_submissions (
+                    key_hash TEXT PRIMARY KEY,
+                    checkin_id INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS gifts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    amount INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS operation_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    reason TEXT
+                );
+                """
+            )
+            connection.execute("INSERT INTO __drizzle_migrations VALUES (1, 'migration')")
+            if admin:
+                connection.execute("INSERT INTO users(username, role) VALUES ('admin', 'admin')")
+            connection.execute("INSERT INTO users(username, role) VALUES ('staff', 'staff')")
+            connection.execute("INSERT INTO guests(name) VALUES ('旧婚礼宾客')")
+            connection.execute("INSERT INTO rsvps(guest_name) VALUES ('旧婚礼宾客')")
+            connection.execute("INSERT INTO checkins(guest_name) VALUES ('旧婚礼宾客')")
+            connection.execute("INSERT INTO checkin_submissions VALUES ('key', 1)")
+            connection.execute("INSERT INTO gifts(amount) VALUES (60000)")
+            connection.execute("INSERT INTO operation_logs(reason) VALUES ('旧婚礼记录')")
+
+    def test_reset_business_data_clears_business_tables_and_keeps_accounts(self):
+        self.seed_wedding_schema()
+        result = reset_business_data(self.db)
+        self.assertEqual(result["keptUsers"], 2)
+        self.assertEqual(
+            result["removed"],
+            {
+                "checkin_submissions": 1,
+                "gifts": 1,
+                "checkins": 1,
+                "rsvps": 1,
+                "operation_logs": 1,
+                "guests": 1,
+            },
+        )
+        with database(self.db) as connection:
+            for table in ("checkin_submissions", "gifts", "checkins", "rsvps", "operation_logs", "guests"):
+                self.assertEqual(connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT count(*) FROM users").fetchone()[0], 2)
+            self.assertEqual(connection.execute("SELECT count(*) FROM __drizzle_migrations").fetchone()[0], 1)
+            connection.execute("INSERT INTO guests(name) VALUES ('新婚礼宾客')")
+            self.assertEqual(connection.execute("SELECT id FROM guests").fetchone()[0], 1)
+
+    def test_reset_business_data_refuses_missing_schema_without_deleting(self):
+        with database(self.db) as connection:
+            connection.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, role TEXT)")
+            connection.execute("INSERT INTO users VALUES (1, 'admin')")
+            connection.execute("CREATE TABLE guests (id INTEGER PRIMARY KEY, name TEXT)")
+            connection.execute("INSERT INTO guests VALUES (1, 'keep me')")
+        with self.assertRaisesRegex(RuntimeError, "missing tables"):
+            reset_business_data(self.db)
+        with database(self.db) as connection:
+            self.assertEqual(connection.execute("SELECT name FROM guests").fetchone()[0], "keep me")
+
+    def test_reset_business_data_refuses_without_admin(self):
+        self.seed_wedding_schema(admin=False)
+        with self.assertRaisesRegex(RuntimeError, "admin"):
+            reset_business_data(self.db)
+        with database(self.db) as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM guests").fetchone()[0], 1)
+
+    def test_update_with_reset_clears_data_after_backup_and_records_summary(self):
+        self.seed_wedding_schema()
+        deployment = self.mocked_deployment()
+        self.patch(deployment, "healthy", return_value=True)
+        deployment.update(self.bundle, reset_data=True)
+        receipt = json.loads((self.project / "deployment-state.json").read_text())
+        self.assertTrue(receipt["businessDataReset"])
+        self.assertEqual(receipt["resetSummary"]["keptUsers"], 2)
+        self.assertEqual(receipt["resetSummary"]["removed"]["guests"], 1)
+        backup = Path(receipt["backup"])
+        self.assertTrue(backup.exists())
+        with database(backup) as snapshot:
+            self.assertEqual(snapshot.execute("SELECT count(*) FROM guests").fetchone()[0], 1)
+        self.assertTrue(json.loads((backup.parent / "release.json").read_text())["resetBusinessData"])
+        with database(self.db) as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM guests").fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT count(*) FROM users").fetchone()[0], 2)
 
     def test_wrong_mount_is_rejected(self):
         (self.project / ".env").write_text("example")

@@ -17,7 +17,13 @@ export function InviteActions({ universal }: { universal: boolean }) {
         {wedding.groomName} 与 {wedding.brideName} 敬邀
       </p>
       <div>
-        {wedding.contact.phone && <a href={`tel:${wedding.contact.phone}`}>联系新人</a>}
+        {wedding.contacts
+          .filter((contact) => contact.phone)
+          .map((contact) => (
+            <a key={contact.phone} href={`tel:${contact.phone}`}>
+              联系{contact.name || '新人'}
+            </a>
+          ))}
         <button
           className="invite-text-button"
           type="button"

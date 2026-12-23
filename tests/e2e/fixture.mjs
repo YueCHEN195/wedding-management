@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, appendFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import Database from 'better-sqlite3';
@@ -117,7 +117,7 @@ export function row(sql, ...bindings) {
   return database.prepare(sql).get(...bindings);
 }
 export function legacy(sql, ...bindings) {
-  assert.ok(database.name === databasePath && databasePath.startsWith(temporary + '/'));
+  assert.ok(database.name === databasePath && databasePath.startsWith(temporary + sep));
   return database.prepare(sql).run(...bindings);
 }
 export async function context(role) {

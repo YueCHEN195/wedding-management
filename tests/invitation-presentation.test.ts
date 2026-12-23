@@ -23,17 +23,18 @@ async function withBrowser(navigatorValue: object, run: () => void | Promise<voi
 }
 
 test('confirmed opening is formatted in the wedding timezone', () => {
-  assert.equal(weddingDisplay.date, '2026.11.22');
+  assert.equal(weddingDisplay.date, '2027.01.31');
   assert.equal(weddingDisplay.weekday, '周日');
   assert.equal(weddingDisplay.opening, '12:08');
 });
 
-test('map searches use the confirmed branch without sharing the invitation credential', async () => {
+test('map searches use the confirmed venue city without sharing the invitation credential', async () => {
   await withBrowser({ userAgent: 'Android' }, () => {
     const links = getMapLinks();
     assert.equal(links.length, 3);
     assert.equal(new URL(links[0].href).searchParams.get('keyword'), wedding.venue.name);
-    assert.equal(new URL(links[1].href).searchParams.get('region'), '长沙市');
+    assert.equal(new URL(links[0].href).searchParams.get('city'), '绵阳市');
+    assert.equal(new URL(links[1].href).searchParams.get('region'), '绵阳市');
     assert.ok(links[2].href.startsWith('geo:0,0?q='));
     for (const link of links) {
       const decoded = decodeURIComponent(link.href);

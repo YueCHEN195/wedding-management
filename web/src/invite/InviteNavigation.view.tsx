@@ -39,7 +39,9 @@ export function InviteNavigation() {
           </button>
         </header>
         <h3>{wedding.venue.name}</h3>
-        <p>{wedding.venue.address}</p>
+        <p>
+          {wedding.venue.hall} · {wedding.venue.address}
+        </p>
         <div className="invite-map-options">
           {getMapLinks().map((map) => (
             <a
@@ -50,12 +52,12 @@ export function InviteNavigation() {
               referrerPolicy="no-referrer"
             >
               {map.label}
-              <span>搜索门店 ↗</span>
+              <span>搜索地点 ↗</span>
             </a>
           ))}
         </div>
         <p className="invite-map-helper">
-          打开地图后，请核对“滨江新城店”再开始导航。本页不请求定位权限。
+          打开地图后，请核对“{wedding.venue.name}”再开始导航。本页不请求定位权限。
         </p>
       </dialog>
     </>

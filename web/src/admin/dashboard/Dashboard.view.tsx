@@ -68,7 +68,7 @@ export function DashboardView({ model }: { model: DashboardModel }) {
       <DashboardCharts model={model} />
       <footer className="dashboard-wedding">
         <div>
-          <span className="dashboard-eyebrow">婚礼配置 · 示例</span>
+          <span className="dashboard-eyebrow">婚礼信息</span>
           <strong>
             {wedding.groomName} <span>&amp;</span> {wedding.brideName}
           </strong>
