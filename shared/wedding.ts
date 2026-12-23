@@ -25,7 +25,13 @@ export const wedding = {
     cover: '/assets/wedding/couple-portrait.webp',
     checkin: '/assets/wedding/couple-portrait.webp',
     detail: '/assets/wedding/couple-studio.webp',
-    gallery: ['/assets/wedding/couple-portrait.webp', '/assets/wedding/couple-studio.webp'],
+    gallery: [
+      '/assets/wedding/gallery-01.webp',
+      '/assets/wedding/gallery-02.webp',
+      '/assets/wedding/gallery-03.webp',
+      '/assets/wedding/gallery-04.webp',
+      '/assets/wedding/gallery-05.webp',
+    ],
   },
   // Output compositions have their own approved photo bindings; page imagery can change independently.
   outputImages: {

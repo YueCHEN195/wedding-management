@@ -10,5 +10,35 @@
     "preview": "/assets/wedding/optimized/couple-studio-preview-e6da1caa67c8.webp",
     "width": 1600,
     "height": 1067
+  },
+  "/assets/wedding/gallery-01.webp": {
+    "src": "/assets/wedding/optimized/gallery-01-full-32ca2deaf21b.webp",
+    "preview": "/assets/wedding/optimized/gallery-01-preview-92352c36ce07.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "/assets/wedding/gallery-02.webp": {
+    "src": "/assets/wedding/optimized/gallery-02-full-7e8553304f85.webp",
+    "preview": "/assets/wedding/optimized/gallery-02-preview-91f36fe4afdd.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "/assets/wedding/gallery-03.webp": {
+    "src": "/assets/wedding/optimized/gallery-03-full-f450ce0140d8.webp",
+    "preview": "/assets/wedding/optimized/gallery-03-preview-0744fd14bb30.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "/assets/wedding/gallery-04.webp": {
+    "src": "/assets/wedding/optimized/gallery-04-full-7d141d678e3c.webp",
+    "preview": "/assets/wedding/optimized/gallery-04-preview-170235987230.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "/assets/wedding/gallery-05.webp": {
+    "src": "/assets/wedding/optimized/gallery-05-full-33b715301296.webp",
+    "preview": "/assets/wedding/optimized/gallery-05-preview-ec4c152ce8c3.webp",
+    "width": 1280,
+    "height": 1920
   }
 }
